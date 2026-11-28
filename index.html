@@ -62,6 +62,7 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <label><input type="checkbox" id="hide" checked> Masquer mon texte</label>
 <button id="tv" type="button">🔊 Tester la voix</button>
 <button id="tm" type="button">🎤 Tester le micro</button>
+<label>Précision : <select id="tol"><option value="100">100 %</option><option value="95" selected>95 %</option><option value="85">85 %</option></select></label>
 <label>Débit : <select id="rate"><option value="0.85">Lent</option><option value="1" selected>Normal</option><option value="1.2">Rapide</option></select></label>
 </div>
 <div class="bar"><div><button id="bp">⏮</button><button class="p" id="bpl">▶</button><button id="bn">⏭</button><input type="range" id="pos" min="0" value="0"></div></div>
@@ -199,7 +200,7 @@ function stopRec(){listening=false;if(rec){try{rec.stop()}catch(e){}rec=null}}
 function listen(exp,ok){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){$("#fb").textContent="Reconnaissance vocale indisponible ici : touchez Suivant.";return}
-  const e=norm(exp);let fired=false,acc="",sess="";
+  const e=norm(exp);let fired=false,acc="",sess="",tm=null;
   listening=true;
   const start=()=>{
     if(!listening||fired)return;
@@ -207,9 +208,12 @@ function listen(exp,ok){
     r.onresult=ev=>{
       sess="";for(const x of ev.results)sess+=" "+x[0].transcript;
       const h=acc+" "+sess;const hw=new Set(norm(h));
-      const pc=Math.round(100*e.filter(w=>hw.has(w)).length/Math.max(1,e.length));
+      const sig=e.filter(w=>w.length>2),ref=sig.length?sig:e,tol=parseInt($("#tol").value);
+      const pc=Math.round(100*ref.filter(w=>hw.has(w)).length/Math.max(1,ref.length));
+      const lastOk=hw.has(ref[ref.length-1]);
       $("#fb").textContent="🎤 "+pc+" % · "+h.trim().slice(-60);
-      if(!fired&&pc>=75){fired=true;reveal(true);setTimeout(ok,800)}
+      clearTimeout(tm);
+      if(!fired&&pc>=tol&&lastOk){tm=setTimeout(()=>{if(!fired&&listening){fired=true;reveal(true);ok()}},1200)}
     };
     r.onerror=ev=>{
       if(ev.error==="no-speech"||ev.error==="aborted")return;
