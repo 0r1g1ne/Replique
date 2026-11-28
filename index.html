@@ -33,6 +33,7 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 .bar>div{max-width:640px;margin:0 auto;display:flex;gap:8px;align-items:center}
 .bar input[type=range]{flex:1}
 .opt{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font:15px system-ui,sans-serif;margin:14px 0}
+.doc{font:16px/1.55 system-ui,sans-serif}.doc h2{font:700 19px Georgia,serif;color:var(--acc);margin:24px 0 6px}.doc li{margin:5px 0}.doc ul,.doc ol{padding-left:22px;margin:6px 0}.doc code{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:1px 5px}
 [hidden]{display:none!important}
 </style></head><body>
 <div id="gate" style="position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px"><div style="width:100%;max-width:340px;text-align:center"><h1>🎭 Réplique</h1><p class="s">Entrez le code d’accès.</p><input id="pw" type="password" autocomplete="off" style="width:100%;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);margin-bottom:10px"><button class="p" id="pwb" style="width:100%">Entrer</button><p class="s" id="pwe" style="margin-top:10px"></p></div></div>
@@ -45,6 +46,7 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <textarea id="ta" placeholder="…ou collez le texte ici.&#10;Format reconnu : « NOM. Texte » ou « NOM : Texte » ou le nom seul sur une ligne."></textarea>
 <button class="p" id="go" style="width:100%">Analyser le texte</button>
 <p class="s" id="st" style="margin-top:12px"></p>
+<button id="help" style="width:100%;margin-top:6px">📖 Mode d’emploi</button>
 </section>
 
 <section id="s2" hidden>
@@ -55,7 +57,7 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 </section>
 
 <section id="s3" hidden>
-<div class="row" style="margin-top:0"><button id="home" style="flex:0">←</button><div id="role" class="s" style="flex:1;align-self:center;margin:0;font:600 15px system-ui,sans-serif"></div></div>
+<div class="row" style="margin-top:0"><button id="home" style="flex:0">←</button><button id="help2" style="flex:0">📖</button><div id="role" class="s" style="flex:1;align-self:center;margin:0;font:600 15px system-ui,sans-serif"></div></div>
 <div id="prev"></div>
 <div id="cur"><div id="who"></div><div id="txt"></div></div>
 <div id="fb"></div>
@@ -70,6 +72,61 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <label>Débit : <select id="rate"><option value="0.85">Lent</option><option value="1" selected>Normal</option><option value="1.2">Rapide</option></select></label>
 </div>
 <div class="bar"><div><button id="bp">⏮</button><button class="p" id="bpl">▶</button><button id="bn">⏭</button><input type="range" id="pos" min="0" value="0"></div></div>
+</section>
+<section id="s4" class="doc" hidden>
+<button class="hb">← Retour</button>
+<h1>Mode d’emploi</h1>
+<p class="s">Réplique vous donne la réplique pour apprendre vos textes de théâtre.</p>
+
+<h2>1. Prérequis techniques</h2>
+<ul>
+<li><b>Téléphone Android</b> récent (Android 10 ou plus conseillé) avec <b>Chrome à jour</b>. Les autres navigateurs (Samsung Internet, Firefox…) gèrent mal l’écoute. iPhone : non garanti.</li>
+<li><b>Connexion internet</b> : nécessaire pour importer Word/PDF et pour l’écoute vocale (la transcription est faite par Google). Les voix de synthèse peuvent fonctionner hors ligne si elles sont déjà installées.</li>
+<li><b>Micro</b> et haut-parleur (ou écouteurs) en état de marche.</li>
+<li><b>Synthèse vocale Google</b> avec au moins une voix française installée (voir étape 2).</li>
+<li>Stockage du site autorisé dans Chrome (sinon votre texte n’est pas mémorisé).</li>
+<li>Fichiers : Word (.docx), PDF contenant du texte (pas de pages scannées en image) ou texte (.txt). Les anciens .doc ne sont pas lus : enregistrez-les en .docx.</li>
+</ul>
+
+<h2>2. Configurer le téléphone</h2>
+<ol>
+<li><b>Synthèse vocale</b> : Réglages → Système (ou Gestion globale) → Langue et saisie → <i>Synthèse vocale</i>. Choisissez le moteur <i>Synthèse vocale Google</i>, touchez la roue dentée → <i>Installer les données vocales</i> → Français (France), puis téléchargez une ou plusieurs voix. Les noms de menus varient selon la marque.</li>
+<li><b>Volume</b> : réglez le <b>volume média</b> (différent de la sonnerie).</li>
+<li><b>Micro</b> : Réglages → Applications → Chrome → Autorisations → Micro → <i>Autoriser</i>. Dans Chrome, touchez le cadenas à côté de l’adresse → Autorisations → Micro → Autoriser.</li>
+<li><b>Batterie</b> : si l’écoute s’interrompt, mettez Chrome en « Sans restriction » dans Réglages → Applications → Chrome → Batterie.</li>
+<li><b>Écran d’accueil</b> : dans Chrome, menu ⋮ → <i>Ajouter à l’écran d’accueil</i> pour l’ouvrir comme une application.</li>
+<li><b>Vérification</b> : lancez une répétition puis touchez <i>🔊 Tester la voix</i> et <i>🎤 Tester le micro</i>.</li>
+</ol>
+
+<h2>3. Utiliser l’application, de A à Z</h2>
+<ol>
+<li><b>Ouvrir</b> l’application et saisir le code d’accès (mémorisé ensuite).</li>
+<li><b>Importer la pièce</b> : touchez la zone de fichier (Word, PDF, texte) ou collez le texte dans la case.</li>
+<li><b>Format reconnu</b> : <code>NOM. Texte</code>, <code>NOM : Texte</code>, ou le nom en majuscules seul sur une ligne avant sa réplique. Les didascalies entre parenthèses sont ignorées, ainsi que les titres « ACTE » et « SCÈNE ».</li>
+<li><b>Analyser le texte</b> : l’appli détecte les personnages. Si aucune réplique n’est trouvée, vérifiez le format ci-dessus.</li>
+<li><b>Choisir les voix des autres</b> : pour chaque personnage, réglez le registre (auto, grave, aiguë) et la voix, puis touchez 🔊 pour l’écouter.</li>
+<li><b>Choisir votre rôle</b> : touchez le nom de votre personnage. La répétition s’ouvre.</li>
+<li><b>Lancer</b> avec ▶. Les autres personnages parlent. Quand c’est à vous, votre réplique est masquée : touchez <i>💡 Indice</i> (premiers mots) ou <i>👁 Voir</i> (texte entier).</li>
+<li><b>Passer à la suite</b> : soit vous touchez <i>Suivant ▶</i>, soit vous choisissez <i>Elle m’écoute</i> et vous dites votre texte. L’appli continue quand les mots de votre réplique ont été reconnus (selon la <i>Précision</i> : 100, 95 ou 85 %), après 1,2 seconde de silence. Le bouton <i>Suivant</i> reste toujours disponible.</li>
+<li><b>Options</b> : masquer ou afficher votre texte, débit (lent, normal, rapide), précision de l’écoute.</li>
+<li><b>Mode écoute</b> : cochez <i>🎧 Mode écoute</i> pour entendre toute la pièce d’un trait, votre rôle compris.</li>
+<li><b>Naviguer</b> : ⏮ et ⏭ changent de réplique, le curseur permet de reprendre n’importe où, ⏸ met en pause.</li>
+<li><b>Changer de rôle ou de texte</b> : touchez ← en haut de l’écran. Votre dernier texte est mémorisé sur ce téléphone.</li>
+</ol>
+
+<h2>4. En cas de problème</h2>
+<ul>
+<li><b>Aucun son</b> : volume média, voix française installée, bouton <i>Tester la voix</i>.</li>
+<li><b>Une seule voix</b> : installez d’autres voix, puis utilisez les réglages Grave/Aiguë.</li>
+<li><b>Micro bloqué</b> : voir l’étape 2.3, ouvrez le lien dans Chrome (pas dans une autre appli) et rechargez la page.</li>
+<li><b>L’écoute ne réagit pas</b> : parlez près du micro, essayez la précision 85 %, ou utilisez <i>Suivant</i>.</li>
+<li><b>Personnages mal détectés</b> : harmonisez les noms dans le document (même orthographe partout, en majuscules).</li>
+<li><b>Mise à jour</b> : si une nouveauté n’apparaît pas, fermez l’onglet et rouvrez-le.</li>
+</ul>
+
+<h2>5. Confidentialité</h2>
+<p>Vos textes restent dans le navigateur de votre téléphone, ils ne sont envoyés à aucun serveur de l’application. En mode écoute vocale, l’audio de votre voix est envoyé à Google par Chrome pour être transcrit.</p>
+<button class="hb p" style="width:100%;margin-top:16px">← Retour</button>
 </section>
 </main>
 
@@ -312,5 +369,9 @@ async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncod
 async function tryPw(){try{if(await sha($("#pw").value.trim())===H){store.set("rep_ok",H);$("#gate").hidden=true}else $("#pwe").textContent="Code incorrect."}catch(e){$("#pwe").textContent="Vérification impossible (connexion non sécurisée)."}}
 $("#pwb").onclick=tryPw;$("#pw").onkeydown=e=>{if(e.key==="Enter")tryPw()};
 if(store.get("rep_ok")===H)$("#gate").hidden=true;
+let hfrom="s1";
+function openHelp(){const c=[...document.querySelectorAll("section")].find(s=>!s.hidden);if(c&&c.id!=="s4")hfrom=c.id;if(S.playing)stop();show("s4");scrollTo(0,0)}
+$("#help").onclick=openHelp;$("#help2").onclick=openHelp;
+document.querySelectorAll(".hb").forEach(b=>b.onclick=()=>{show(hfrom);scrollTo(0,0)});
 const saved=store.get("rep_text");if(saved)$("#ta").value=saved;
 </script></body></html>
