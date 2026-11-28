@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Réplique</title>
+<style>
+:root{--bg:#faf7f2;--fg:#231f1b;--mut:#7a7068;--card:#fff;--acc:#9b2335;--ok:#2f6f4f;--bd:#e5ddd2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#17130f;--fg:#f1ebe3;--mut:#a39a90;--card:#241e19;--acc:#e0566b;--ok:#6fcf9b;--bd:#3a322b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#17130f;--fg:#f1ebe3;--mut:#a39a90;--card:#241e19;--acc:#e0566b;--ok:#6fcf9b;--bd:#3a322b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 Georgia,"Times New Roman",serif}
+main{max-width:640px;margin:0 auto;padding:18px 16px 90px}
+h1{font-size:28px;margin:6px 0 2px;color:var(--acc)}
+p.s{color:var(--mut);margin:0 0 16px;font:15px system-ui,sans-serif}
+button,select,textarea,input{font:16px system-ui,sans-serif;color:var(--fg)}
+button{border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:12px 16px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+textarea{width:100%;height:150px;border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--card);margin:10px 0}
+select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(--card)}
+.file{display:block;border:2px dashed var(--bd);border-radius:14px;padding:18px;text-align:center;color:var(--mut);font:16px system-ui,sans-serif}
+.role{display:flex;gap:8px;margin:8px 0}
+.role .pick{flex:1;text-align:left;font-weight:600}
+.role small{display:block;font-weight:400;color:var(--mut)}
+#prev{color:var(--mut);font-size:15px;min-height:46px;margin:6px 0}
+#cur{background:var(--card);border:2px solid var(--bd);border-radius:16px;padding:18px;min-height:190px}
+#cur.me{border-color:var(--acc)}#cur.ok{border-color:var(--ok)}
+#who{font:700 13px system-ui,sans-serif;letter-spacing:.08em;color:var(--acc);margin-bottom:8px}
+#txt{font-size:21px}
+#fb{min-height:24px;margin:8px 0;font:15px system-ui,sans-serif;color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.row>button{flex:1}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.bar>div{max-width:640px;margin:0 auto;display:flex;gap:8px;align-items:center}
+.bar input[type=range]{flex:1}
+.opt{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font:15px system-ui,sans-serif;margin:14px 0}
+[hidden]{display:none!important}
+</style></head><body><main>
+
+<section id="s1">
+<h1>Réplique</h1>
+<p class="s">Importez votre pièce, choisissez votre rôle : l’appli donne la réplique aux autres personnages.</p>
+<label class="file" style="position:relative">📄 Choisir un fichier Word, PDF ou texte<input id="f" type="file" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,text/plain,.txt" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
+<textarea id="ta" placeholder="…ou collez le texte ici.&#10;Format reconnu : « NOM. Texte » ou « NOM : Texte » ou le nom seul sur une ligne."></textarea>
+<button class="p" id="go" style="width:100%">Analyser le texte</button>
+<p class="s" id="st" style="margin-top:12px"></p>
+</section>
+
+<section id="s2" hidden>
+<h1>Quel est votre rôle ?</h1>
+<p class="s">Touchez votre personnage. Vous pouvez régler la voix des autres.</p>
+<div id="roles"></div>
+<button id="back" style="margin-top:14px">← Changer de texte</button>
+</section>
+
+<section id="s3" hidden>
+<div class="row" style="margin-top:0"><button id="home" style="flex:0">←</button><div id="role" class="s" style="flex:1;align-self:center;margin:0;font:600 15px system-ui,sans-serif"></div></div>
+<div id="prev"></div>
+<div id="cur"><div id="who"></div><div id="txt"></div></div>
+<div id="fb"></div>
+<div class="row" id="me" hidden><button id="hint">💡 Indice</button><button id="see">👁 Voir</button><button class="p" id="next">Suivant ▶</button></div>
+<div class="opt">
+<label>Fin de ma réplique : <select id="mode"><option value="touch">Je touche l’écran</option><option value="voice">Elle m’écoute</option></select></label>
+<label><input type="checkbox" id="hide" checked> Masquer mon texte</label>
+<button id="tv" type="button">🔊 Tester la voix</button>
+<button id="tm" type="button">🎤 Tester le micro</button>
+<label>Débit : <select id="rate"><option value="0.85">Lent</option><option value="1" selected>Normal</option><option value="1.2">Rapide</option></select></label>
+</div>
+<div class="bar"><div><button id="bp">⏮</button><button class="p" id="bpl">▶</button><button id="bn">⏭</button><input type="range" id="pos" min="0" value="0"></div></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const S={reps:[],me:null,idx:0,rate:1,tok:0,playing:false,rev:2,pitch:{},vm:{}};
+let nextRes=null,rec=null,listening=false,voices=[];
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function loadVoices(){voices=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang))}
+if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function show(id){document.querySelectorAll("section").forEach(s=>s.hidden=s.id!==id)}
+
+/* ---------- Import ---------- */
+async function readFile(f){
+  const n=f.name.toLowerCase();
+  if(n.endsWith(".docx")){return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+  if(n.endsWith(".pdf")){
+    pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out="";
+    for(let p=1;p<=pdf.numPages;p++){
+      const c=await (await pdf.getPage(p)).getTextContent();let y=null;
+      for(const it of c.items){const yy=Math.round(it.transform[5]);
+        if(y!==null)out+=Math.abs(yy-y)>2?"\n":" ";
+        out+=it.str;y=yy}
+      out+="\n"}
+    return out}
+  return await f.text();
+}
+$("#f").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $("#st").textContent="Lecture de "+f.name+"…";
+  try{$("#ta").value=await readFile(f);$("#st").textContent="Fichier chargé. Touchez « Analyser ».";}
+  catch(err){$("#st").textContent="Lecture impossible : "+err.message}
+};
+
+/* ---------- Analyse ---------- */
+const NAME="[A-ZÀ-ÖØ-Ý][A-ZÀ-ÖØ-Ý0-9’' \\-]{1,28}?";
+const R1=new RegExp("^("+NAME+")\\s*(?:\\([^)]*\\))?\\s*[.:]\\s*(.*)$");
+const R2=/^([A-ZÀ-ÖØ-Ý][\p{L}’'\-]+(?: [\p{L}’'\-]+){0,2})\s*(?:\([^)]*\))?\s*:\s*(.+)$/u;
+const R3=new RegExp("^("+NAME+")\\s*(?:\\([^)]*\\))?\\s*$");
+const HEAD=/^(ACTE|SC[ÈE]NE|TABLEAU|PROLOGUE|[ÉE]PILOGUE|FIN|PERSONNAGES|DISTRIBUTION)\b/i;
+const clean=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,"").replace(/^[\s—–\-]+/,"").trim();
+function add(c,t){t=clean(t);if(t)c.txt+=(c.txt?" ":"")+t}
+function parse(text){
+  const reps=[];let cur=null;
+  for(const raw of text.replace(/\r/g,"").split("\n")){
+    const l=raw.trim();if(!l)continue;
+    if(HEAD.test(l)){cur=null;continue}
+    let m=l.match(R1)||l.match(R2),who=null,rest="";
+    if(m){who=m[1];rest=m[2]}
+    else if(l.length<32&&(m=l.match(R3)))who=m[1];
+    if(who){who=who.trim().toUpperCase().replace(/\s+/g," ");cur={who,txt:""};reps.push(cur);add(cur,rest)}
+    else if(cur)add(cur,l);
+  }
+  const cnt={};reps.forEach(r=>cnt[r.who]=(cnt[r.who]||0)+1);
+  let ok=Object.keys(cnt).filter(k=>cnt[k]>=2);
+  if(ok.length<2)ok=Object.keys(cnt);
+  const out=[];
+  for(const r of reps){
+    if(ok.includes(r.who)){if(r.txt)out.push(r)}
+    else if(out.length&&r.txt)out[out.length-1].txt+=" "+r.txt;
+  }
+  return out;
+}
+$("#go").onclick=()=>{
+  const t=$("#ta").value.trim();
+  if(!t){$("#st").textContent="Ajoutez d’abord un texte.";return}
+  store.set("rep_text",t);
+  S.reps=parse(t);
+  if(S.reps.length<2){$("#st").textContent="Aucune réplique détectée. Format attendu : « NOM. Texte » ou « NOM : Texte ».";return}
+  roleScreen();
+};
+$("#back").onclick=()=>show("s1");
+
+function roleScreen(){
+  const cnt={};S.reps.forEach(r=>cnt[r.who]=(cnt[r.who]||0)+1);
+  const names=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+  $("#roles").innerHTML=names.map(n=>`<div class="role"><button class="pick" data-me="${esc(n)}">${esc(n)}<small>${cnt[n]} répliques</small></button><select data-v="${esc(n)}"><option value="">Voix auto</option><option value="0.75">Grave</option><option value="1.3">Aiguë</option></select></div>`).join("");
+  show("s2");
+}
+$("#roles").onclick=e=>{
+  const b=e.target.closest(".pick");if(!b)return;
+  S.me=b.dataset.me;S.pitch={};
+  document.querySelectorAll("[data-v]").forEach(s=>{if(s.value)S.pitch[s.dataset.v]=parseFloat(s.value)});
+  const others=[...new Set(S.reps.map(r=>r.who))].filter(n=>n!==S.me);
+  const P=[1,.85,1.15,.95,1.05];S.vm={};
+  others.forEach((n,i)=>S.vm[n]={voice:voices.length?voices[i%voices.length]:null,pitch:S.pitch[n]||P[i%5]});
+  S.idx=0;$("#role").textContent="🎭 Vous jouez : "+S.me;
+  $("#pos").max=S.reps.length-1;show("s3");render();
+  try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{})}catch(e){}
+};
+
+/* ---------- Répétition ---------- */
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(Boolean);
+function paint(){
+  const r=S.reps[S.idx];if(!r)return;
+  const mine=r.who===S.me;let t=r.txt;
+  if(mine){if(S.rev===0)t="• • •";else if(S.rev===1)t=r.txt.split(" ").slice(0,3).join(" ")+" …"}
+  $("#txt").textContent=t;
+}
+function render(){
+  const i=S.idx,r=S.reps[i];if(!r)return;
+  const mine=r.who===S.me;
+  $("#prev").textContent=i>0?S.reps[i-1].who+" : "+S.reps[i-1].txt.slice(0,140)+(S.reps[i-1].txt.length>140?"…":""):"";
+  $("#who").textContent=mine?"À VOUS · "+r.who:r.who;
+  $("#cur").className=mine?"me":"";
+  S.rev=mine&&$("#hide").checked?0:2;paint();
+  $("#me").hidden=!mine;$("#fb").textContent="";$("#pos").value=i;
+}
+function reveal(good){S.rev=2;paint();if(good)$("#cur").className="me ok"}
+function speak(r,t){
+  const v=S.vm[r.who]||{pitch:1};
+  const parts=r.txt.split(/(?<=[.!?…;:])\s+/);
+  return new Promise(res=>{let k=0;(function nx(){
+    if(t!==S.tok||k>=parts.length)return res();
+    const u=new SpeechSynthesisUtterance(parts[k++]);window._u=u;
+    u.lang="fr-FR";if(v.voice)u.voice=v.voice;u.pitch=v.pitch;u.rate=S.rate;
+    u.onend=nx;u.onerror=ev=>{if(ev.error&&ev.error!=="canceled"&&ev.error!=="interrupted")$("#fb").textContent="Voix : erreur ("+ev.error+")";nx()};
+    speechSynthesis.resume();speechSynthesis.speak(u);
+  })()});
+}
+function stopRec(){listening=false;if(rec){try{rec.stop()}catch(e){}rec=null}}
+function listen(exp,ok){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$("#fb").textContent="Reconnaissance vocale indisponible ici : touchez Suivant.";return}
+  const e=norm(exp);let fired=false,acc="",sess="";
+  listening=true;
+  const start=()=>{
+    if(!listening||fired)return;
+    const r=new SR();rec=r;r.lang="fr-FR";r.continuous=false;r.interimResults=true;
+    r.onresult=ev=>{
+      sess="";for(const x of ev.results)sess+=" "+x[0].transcript;
+      const h=acc+" "+sess;const hw=new Set(norm(h));
+      const pc=Math.round(100*e.filter(w=>hw.has(w)).length/Math.max(1,e.length));
+      $("#fb").textContent="🎤 "+pc+" % · "+h.trim().slice(-60);
+      if(!fired&&pc>=75){fired=true;reveal(true);setTimeout(ok,800)}
+    };
+    r.onerror=ev=>{
+      if(ev.error==="no-speech"||ev.error==="aborted")return;
+      listening=false;
+      $("#fb").textContent="Micro bloqué ("+ev.error+") : touchez Suivant, ou utilisez « Tester le micro ».";
+    };
+    r.onend=()=>{acc+=" "+sess;sess="";if(listening&&!fired)setTimeout(start,150)};
+    try{r.start();if(!/%/.test($("#fb").textContent))$("#fb").textContent="🎤 Je vous écoute…"}catch(x){$("#fb").textContent="Micro : "+x.message}
+  };
+  setTimeout(start,400);
+}
+function listenOld(exp,ok){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$("#fb").textContent="Reconnaissance vocale indisponible ici : touchez Suivant.";return}
+  const e=norm(exp);let fired=false;
+  rec=new SR();rec.lang="fr-FR";rec.continuous=true;rec.interimResults=true;
+  rec.onresult=ev=>{
+    let h="";for(const r of ev.results)h+=" "+r[0].transcript;
+    const hw=new Set(norm(h));const pc=Math.round(100*e.filter(w=>hw.has(w)).length/Math.max(1,e.length));
+    $("#fb").textContent="🎤 "+pc+" %";
+    if(!fired&&pc>=75){fired=true;reveal(true);setTimeout(ok,800)}
+  };
+  rec.onerror=ev=>{$("#fb").textContent="Micro indisponible ("+ev.error+") : touchez Suivant."};
+  rec.onend=()=>{if(listening&&!fired){try{rec.start()}catch(x){}}};
+  listening=true;try{rec.start();$("#fb").textContent="🎤 Je vous écoute…"}catch(x){}
+}
+async function myTurn(t){
+  const p=new Promise(res=>{nextRes=()=>{nextRes=null;res()}});
+  if($("#mode").value==="voice")listen(S.reps[S.idx].txt,()=>nextRes&&nextRes());
+  await p;stopRec();
+}
+function setPlay(){$("#bpl").textContent=S.playing?"⏸":"▶"}
+async function play(){
+  const t=++S.tok;S.playing=true;setPlay();
+  while(S.idx<S.reps.length&&t===S.tok){
+    render();const r=S.reps[S.idx];
+    if(r.who===S.me)await myTurn(t);else await speak(r,t);
+    if(t!==S.tok)return;
+    S.idx++;
+  }
+  if(t===S.tok){S.playing=false;setPlay();S.idx=S.reps.length-1;$("#who").textContent="FIN";$("#txt").textContent="🎭 Bravo, c’est la fin de la pièce !";$("#me").hidden=true;$("#cur").className="ok"}
+}
+function stop(){
+  S.tok++;speechSynthesis.cancel();stopRec();
+  if(nextRes){const f=nextRes;nextRes=null;f()}
+  S.playing=false;setPlay();
+}
+function jump(n){
+  const was=S.playing;stop();
+  S.idx=Math.max(0,Math.min(S.reps.length-1,n));render();
+  if(was)setTimeout(play,250);
+}
+$("#bpl").onclick=()=>{if(S.playing){stop()}else{
+  try{speechSynthesis.cancel();speechSynthesis.resume();const z=new SpeechSynthesisUtterance(" ");z.volume=0;speechSynthesis.speak(z)}catch(e){}if(S.idx>=S.reps.length-1&&$("#who").textContent==="FIN")S.idx=0;play()}};
+$("#bp").onclick=()=>jump(S.idx-1);
+$("#bn").onclick=()=>jump(S.idx+1);
+$("#pos").oninput=e=>jump(parseInt(e.target.value));
+$("#next").onclick=()=>nextRes&&nextRes();
+$("#hint").onclick=()=>{S.rev=1;paint()};
+$("#see").onclick=()=>reveal(false);
+$("#hide").onchange=()=>{const r=S.reps[S.idx];if(r&&r.who===S.me){S.rev=$("#hide").checked?0:2;paint()}};
+$("#rate").onchange=e=>S.rate=parseFloat(e.target.value);
+$("#home").onclick=()=>{stop();roleScreen()};
+
+$("#tv").onclick=()=>{
+  if(!("speechSynthesis" in window)){$("#fb").textContent="Synthèse vocale non disponible dans ce navigateur.";return}
+  loadVoices();const u=new SpeechSynthesisUtterance("Bonjour, je suis votre partenaire de répétition.");window._u=u;
+  u.lang="fr-FR";if(voices[0])u.voice=voices[0];
+  u.onstart=()=>$("#fb").textContent="🔊 Voix OK ("+voices.length+" voix françaises)";
+  u.onerror=ev=>$("#fb").textContent="Voix : erreur ("+ev.error+")";
+  speechSynthesis.cancel();speechSynthesis.resume();speechSynthesis.speak(u);
+  setTimeout(()=>{if(!/OK|erreur/.test($("#fb").textContent))$("#fb").textContent="Aucun son : vérifiez le volume média et la synthèse vocale d’Android."},3000);
+};
+$("#tm").onclick=async()=>{
+  const fb=$("#fb"),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){fb.textContent="Reconnaissance vocale non disponible dans ce navigateur.";return}
+  stopRec();
+  try{
+    if(navigator.mediaDevices){const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop())}
+  }catch(e){fb.textContent="Micro refusé ou bloqué ("+e.name+"). Autorisez-le dans Chrome ou ouvrez la page hors de l’aperçu.";return}
+  const r=new SR();r.lang="fr-FR";r.interimResults=true;r.continuous=false;let got=false;
+  r.onstart=()=>fb.textContent="🎤 Micro OK : dites une phrase…";
+  r.onresult=ev=>{got=true;let h="";for(const x of ev.results)h+=" "+x[0].transcript;fb.textContent="🎤 Entendu : « "+h.trim()+" »"};
+  r.onerror=ev=>{fb.textContent="Reconnaissance : erreur ("+ev.error+")"};
+  r.onend=()=>{if(!got&&/dites/.test(fb.textContent))fb.textContent="Rien entendu : parlez plus près du micro."};
+  try{r.start()}catch(e){fb.textContent="Démarrage impossible : "+e.message}
+};
+const saved=store.get("rep_text");if(saved)$("#ta").value=saved;
+</script></body></html>
