@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
 <title>Réplique</title>
 <style>
 :root{--bg:#faf7f2;--fg:#231f1b;--mut:#7a7068;--card:#fff;--acc:#9b2335;--ok:#2f6f4f;--bd:#e5ddd2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -33,7 +34,9 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 .bar input[type=range]{flex:1}
 .opt{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font:15px system-ui,sans-serif;margin:14px 0}
 [hidden]{display:none!important}
-</style></head><body><main>
+</style></head><body>
+<div id="gate" style="position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px"><div style="width:100%;max-width:340px;text-align:center"><h1>🎭 Réplique</h1><p class="s">Entrez le code d’accès.</p><input id="pw" type="password" autocomplete="off" style="width:100%;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);margin-bottom:10px"><button class="p" id="pwb" style="width:100%">Entrer</button><p class="s" id="pwe" style="margin-top:10px"></p></div></div>
+<main>
 
 <section id="s1">
 <h1>Réplique</h1>
@@ -304,5 +307,10 @@ $("#tm").onclick=async()=>{
   r.onend=()=>{if(!got&&/dites/.test(fb.textContent))fb.textContent="Rien entendu : parlez plus près du micro."};
   try{r.start()}catch(e){fb.textContent="Démarrage impossible : "+e.message}
 };
+const H="74f4992b1bdf765d8f5e0d2d00e53ec3da8bb61d992a1ce244f81cce4850e333";
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function tryPw(){try{if(await sha($("#pw").value.trim())===H){store.set("rep_ok",H);$("#gate").hidden=true}else $("#pwe").textContent="Code incorrect."}catch(e){$("#pwe").textContent="Vérification impossible (connexion non sécurisée)."}}
+$("#pwb").onclick=tryPw;$("#pw").onkeydown=e=>{if(e.key==="Enter")tryPw()};
+if(store.get("rep_ok")===H)$("#gate").hidden=true;
 const saved=store.get("rep_text");if(saved)$("#ta").value=saved;
 </script></body></html>
