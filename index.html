@@ -60,6 +60,7 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <div class="opt">
 <label>Fin de ma réplique : <select id="mode"><option value="touch">Je touche l’écran</option><option value="voice">Elle m’écoute</option></select></label>
 <label><input type="checkbox" id="hide" checked> Masquer mon texte</label>
+<label><input type="checkbox" id="ear"> 🎧 Mode écoute (toute la pièce)</label>
 <button id="tv" type="button">🔊 Tester la voix</button>
 <button id="tm" type="button">🎤 Tester le micro</button>
 <label>Précision : <select id="tol"><option value="100">100 %</option><option value="95" selected>95 %</option><option value="85">85 %</option></select></label>
@@ -162,6 +163,7 @@ $("#roles").onclick=e=>{
   const others=[...new Set(S.reps.map(r=>r.who))].filter(n=>n!==S.me);
   const P=[1,.85,1.15,.95,1.05];S.vm={};
   others.forEach((n,i)=>S.vm[n]={voice:S.vsel[n]!==undefined?voices[S.vsel[n]]:(voices.length?voices[i%voices.length]:null),pitch:S.pitch[n]||P[i%5]});
+  S.vm[S.me]={voice:S.vsel[S.me]!==undefined?voices[S.vsel[S.me]]:(voices.length?voices[others.length%voices.length]:null),pitch:S.pitch[S.me]||1};
   S.idx=0;$("#role").textContent="🎭 Vous jouez : "+S.me;
   $("#pos").max=S.reps.length-1;show("s3");render();
   try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{})}catch(e){}
@@ -171,13 +173,13 @@ $("#roles").onclick=e=>{
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(Boolean);
 function paint(){
   const r=S.reps[S.idx];if(!r)return;
-  const mine=r.who===S.me;let t=r.txt;
+  const mine=r.who===S.me&&!$("#ear").checked;let t=r.txt;
   if(mine){if(S.rev===0)t="• • •";else if(S.rev===1)t=r.txt.split(" ").slice(0,3).join(" ")+" …"}
   $("#txt").textContent=t;
 }
 function render(){
   const i=S.idx,r=S.reps[i];if(!r)return;
-  const mine=r.who===S.me;
+  const mine=r.who===S.me&&!$("#ear").checked;
   $("#prev").textContent=i>0?S.reps[i-1].who+" : "+S.reps[i-1].txt.slice(0,140)+(S.reps[i-1].txt.length>140?"…":""):"";
   $("#who").textContent=mine?"À VOUS · "+r.who:r.who;
   $("#cur").className=mine?"me":"";
@@ -250,7 +252,7 @@ async function play(){
   const t=++S.tok;S.playing=true;setPlay();
   while(S.idx<S.reps.length&&t===S.tok){
     render();const r=S.reps[S.idx];
-    if(r.who===S.me)await myTurn(t);else await speak(r,t);
+    if(r.who===S.me&&!$("#ear").checked)await myTurn(t);else await speak(r,t);
     if(t!==S.tok)return;
     S.idx++;
   }
@@ -275,6 +277,7 @@ $("#next").onclick=()=>nextRes&&nextRes();
 $("#hint").onclick=()=>{S.rev=1;paint()};
 $("#see").onclick=()=>reveal(false);
 $("#hide").onchange=()=>{const r=S.reps[S.idx];if(r&&r.who===S.me){S.rev=$("#hide").checked?0:2;paint()}};
+$("#ear").onchange=()=>jump(S.idx);
 $("#rate").onchange=e=>S.rate=parseFloat(e.target.value);
 $("#home").onclick=()=>{stop();roleScreen()};
 
