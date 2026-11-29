@@ -379,9 +379,24 @@ $("#help").onclick=openHelp;$("#help2").onclick=openHelp;
 document.querySelectorAll(".hb").forEach(b=>b.onclick=()=>{show(hfrom);scrollTo(0,0)});
 let tessP=null;
 function loadTess(){return tessP||(tessP=new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=res;s.onerror=()=>{tessP=null;rej(new Error("module de lecture indisponible (connexion ?)"))};document.head.appendChild(s)}))}
-async function prep(f){const bm=await createImageBitmap(f);const k=Math.min(1,3200/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext("2d");x.filter="grayscale(1) contrast(1.4)";x.drawImage(bm,0,0,c.width,c.height);return c}
+async function prep(f){
+  let src,w,h,close=()=>{};
+  try{const bm=await createImageBitmap(f);src=bm;w=bm.width;h=bm.height;close=()=>bm.close()}
+  catch(e){
+    const url=URL.createObjectURL(f);const im=new Image();
+    await new Promise((res,rej)=>{im.onload=res;im.onerror=()=>rej(new Error("image illisible (format non pris en charge ?)"));im.src=url});
+    src=im;w=im.naturalWidth;h=im.naturalHeight;close=()=>URL.revokeObjectURL(url)
+  }
+  const k=Math.min(1,2600/Math.max(w,h));
+  const c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);
+  const x=c.getContext("2d");x.filter="grayscale(1) contrast(1.4)";x.drawImage(src,0,0,c.width,c.height);close();return c
+}
+async function prepOld(f){const bm=await createImageBitmap(f);const k=Math.min(1,3200/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext("2d");x.filter="grayscale(1) contrast(1.4)";x.drawImage(bm,0,0,c.width,c.height);return c}
 $("#img").onchange=async e=>{
-  const fs=[...e.target.files];e.target.value="";if(!fs.length)return;
+  const raw=[...e.target.files];if(!raw.length)return;
+  const st0=$("#st");st0.textContent="Préparation des photos…";
+  let fs;try{fs=await Promise.all(raw.map(async f=>new Blob([await f.arrayBuffer()],{type:f.type||"image/jpeg"})))}catch(err){st0.textContent="Photo illisible : "+err.message;e.target.value="";return}
+  e.target.value="";
   const st=$("#st");let w=null,out="";
   try{
     st.textContent="Chargement du module de lecture (la première fois, quelques Mo)…";
@@ -389,7 +404,7 @@ $("#img").onchange=async e=>{
     w=await Tesseract.createWorker("fra",1,{logger:m=>{if(m.status==="recognizing text")st.textContent="Lecture de la photo "+(cur+1)+"/"+fs.length+" : "+Math.round(m.progress*100)+" %"}});
     for(cur=0;cur<fs.length;cur++){
       st.textContent="Lecture de la photo "+(cur+1)+"/"+fs.length+"…";
-      const r=await w.recognize(await prep(fs[cur]));out+=r.data.text+"\n";
+      const cv=await prep(fs[cur]);const r=await w.recognize(cv);cv.width=cv.height=0;out+=r.data.text+"\n";
     }
     const ta=$("#ta");ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+out.trim();
     st.textContent="Texte lu. Relisez et corrigez-le dans la case, puis touchez « Analyser ».";
