@@ -43,8 +43,9 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <h1>Réplique</h1>
 <p class="s">Importez votre pièce, choisissez votre rôle : l’appli donne la réplique aux autres personnages.</p>
 <label class="file" style="position:relative">📄 Choisir un fichier Word, PDF ou texte<input id="f" type="file" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,text/plain,.txt" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
+<label class="file" style="position:relative;margin-top:8px">📷 Photographier ou importer une photo de texte<input id="img" type="file" accept="image/*" multiple style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
 <textarea id="ta" placeholder="…ou collez le texte ici.&#10;Format reconnu : « NOM. Texte » ou « NOM : Texte » ou le nom seul sur une ligne."></textarea>
-<button class="p" id="go" style="width:100%">Analyser le texte</button>
+<div class="row" style="margin:0"><button class="p" id="go" style="flex:3">Analyser le texte</button><button id="clr" style="flex:1">🗑 Effacer</button></div>
 <p class="s" id="st" style="margin-top:12px"></p>
 <button id="help" style="width:100%;margin-top:6px">📖 Mode d’emploi</button>
 </section>
@@ -85,7 +86,7 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <li><b>Micro</b> et haut-parleur (ou écouteurs) en état de marche.</li>
 <li><b>Synthèse vocale Google</b> avec au moins une voix française installée (voir étape 2).</li>
 <li>Stockage du site autorisé dans Chrome (sinon votre texte n’est pas mémorisé).</li>
-<li>Fichiers : Word (.docx), PDF contenant du texte (pas de pages scannées en image) ou texte (.txt). Les anciens .doc ne sont pas lus : enregistrez-les en .docx.</li>
+<li>Fichiers : Word (.docx), PDF contenant du texte (pas de pages scannées en image) ou texte (.txt), ou <b>photos</b> d’un texte imprimé (lecture OCR, connexion nécessaire). Les anciens .doc ne sont pas lus : enregistrez-les en .docx.</li>
 </ul>
 
 <h2>2. Configurer le téléphone</h2>
@@ -101,7 +102,7 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <h2>3. Utiliser l’application, de A à Z</h2>
 <ol>
 <li><b>Ouvrir</b> l’application et saisir le code d’accès (mémorisé ensuite).</li>
-<li><b>Importer la pièce</b> : touchez la zone de fichier (Word, PDF, texte) ou collez le texte dans la case.</li>
+<li><b>Importer la pièce</b> : touchez la zone de fichier (Word, PDF, texte) ou collez le texte dans la case. Vous pouvez aussi toucher <b>📷 Photo</b> pour lire une page imprimée : cadrez bien droit, avec une lumière uniforme et sans reflet. Plusieurs photos s’ajoutent les unes à la suite des autres. Le texte lu apparaît dans la case : <b>relisez-le et corrigez-le</b> avant de toucher « Analyser ». Les surlignages et annotations manuscrites peuvent gêner la lecture. <i>🗑 Effacer</i> vide la case.</li>
 <li><b>Format reconnu</b> : <code>NOM. Texte</code>, <code>NOM : Texte</code>, ou le nom en majuscules seul sur une ligne avant sa réplique. Les didascalies entre parenthèses sont ignorées, ainsi que les titres « ACTE » et « SCÈNE ».</li>
 <li><b>Analyser le texte</b> : l’appli détecte les personnages. Si aucune réplique n’est trouvée, vérifiez le format ci-dessus.</li>
 <li><b>Choisir les voix des autres</b> : pour chaque personnage, réglez le registre (auto, grave, aiguë) et la voix, puis touchez 🔊 pour l’écouter.</li>
@@ -170,15 +171,16 @@ const NAME="[A-ZÀ-ÖØ-Ý][A-ZÀ-ÖØ-Ý0-9’' \\-]{1,28}?";
 const R1=new RegExp("^("+NAME+")\\s*(?:\\([^)]*\\))?\\s*[.:]\\s*(.*)$");
 const R2=/^([A-ZÀ-ÖØ-Ý][\p{L}’'\-]+(?: [\p{L}’'\-]+){0,2})\s*(?:\([^)]*\))?\s*:\s*(.+)$/u;
 const R3=new RegExp("^("+NAME+")\\s*(?:\\([^)]*\\))?\\s*$");
+const R2b=/^([A-ZÀ-ÖØ-Ý][\p{L}’'\-]+(?: [\p{L}’'\-]+){0,2})\s*\.\s*[–—-]\s*(.+)$/u;
 const HEAD=/^(ACTE|SC[ÈE]NE|TABLEAU|PROLOGUE|[ÉE]PILOGUE|FIN|PERSONNAGES|DISTRIBUTION)\b/i;
 const clean=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,"").replace(/^[\s—–\-]+/,"").trim();
-function add(c,t){t=clean(t);if(t)c.txt+=(c.txt?" ":"")+t}
+function add(c,t){t=clean(t);if(t){c.txt+=(c.txt?" ":"")+t;(c.ls=c.ls||[]).push(t)}}
 function parse(text){
   const reps=[];let cur=null;
   for(const raw of text.replace(/\r/g,"").split("\n")){
     const l=raw.trim();if(!l)continue;
     if(HEAD.test(l)){cur=null;continue}
-    let m=l.match(R1)||l.match(R2),who=null,rest="";
+    let m=l.match(R1)||l.match(R2)||l.match(R2b),who=null,rest="";
     if(m){who=m[1];rest=m[2]}
     else if(l.length<32&&(m=l.match(R3)))who=m[1];
     if(who){who=who.trim().toUpperCase().replace(/\s+/g," ");cur={who,txt:""};reps.push(cur);add(cur,rest)}
@@ -188,6 +190,8 @@ function parse(text){
   let ok=Object.keys(cnt).filter(k=>cnt[k]>=2);
   if(ok.length<2)ok=Object.keys(cnt);
   const out=[];
+  const isDir=l=>ok.some(n=>l.slice(0,n.length).toUpperCase()===n&&l[n.length]===" "&&/^[a-zà-ÿ]/.test(l.slice(n.length+1)));
+  for(const r of reps)if(r.ls)r.txt=r.ls.filter((l,i)=>i===0||!isDir(l)).join(" ");
   for(const r of reps){
     if(ok.includes(r.who)){if(r.txt)out.push(r)}
     else if(out.length&&r.txt)out[out.length-1].txt+=" "+r.txt;
@@ -373,5 +377,25 @@ let hfrom="s1";
 function openHelp(){const c=[...document.querySelectorAll("section")].find(s=>!s.hidden);if(c&&c.id!=="s4")hfrom=c.id;if(S.playing)stop();show("s4");scrollTo(0,0)}
 $("#help").onclick=openHelp;$("#help2").onclick=openHelp;
 document.querySelectorAll(".hb").forEach(b=>b.onclick=()=>{show(hfrom);scrollTo(0,0)});
+let tessP=null;
+function loadTess(){return tessP||(tessP=new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=res;s.onerror=()=>{tessP=null;rej(new Error("module de lecture indisponible (connexion ?)"))};document.head.appendChild(s)}))}
+async function prep(f){const bm=await createImageBitmap(f);const k=Math.min(1,3200/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext("2d");x.filter="grayscale(1) contrast(1.4)";x.drawImage(bm,0,0,c.width,c.height);return c}
+$("#img").onchange=async e=>{
+  const fs=[...e.target.files];e.target.value="";if(!fs.length)return;
+  const st=$("#st");let w=null,out="";
+  try{
+    st.textContent="Chargement du module de lecture (la première fois, quelques Mo)…";
+    await loadTess();let cur=0;
+    w=await Tesseract.createWorker("fra",1,{logger:m=>{if(m.status==="recognizing text")st.textContent="Lecture de la photo "+(cur+1)+"/"+fs.length+" : "+Math.round(m.progress*100)+" %"}});
+    for(cur=0;cur<fs.length;cur++){
+      st.textContent="Lecture de la photo "+(cur+1)+"/"+fs.length+"…";
+      const r=await w.recognize(await prep(fs[cur]));out+=r.data.text+"\n";
+    }
+    const ta=$("#ta");ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+out.trim();
+    st.textContent="Texte lu. Relisez et corrigez-le dans la case, puis touchez « Analyser ».";
+  }catch(err){st.textContent="Lecture de la photo impossible : "+(err.message||err)}
+  finally{if(w)try{await w.terminate()}catch(x){}}
+};
+$("#clr").onclick=()=>{$("#ta").value="";store.set("rep_text","");$("#st").textContent=""};
 const saved=store.get("rep_text");if(saved)$("#ta").value=saved;
 </script></body></html>
