@@ -106,7 +106,7 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <li><b>Importer la pièce</b> : touchez la zone de fichier (Word, PDF, texte) ou collez le texte dans la case. Vous pouvez aussi toucher <b>📷 Photo</b> pour lire une page imprimée : cadrez bien droit, avec une lumière uniforme et sans reflet. Plusieurs photos s’ajoutent les unes à la suite des autres. Pour une page en deux colonnes, laissez la détection automatique ou choisissez « 2 colonnes ». Le texte lu apparaît dans la case : <b>relisez-le et corrigez-le</b> avant de toucher « Analyser ». Les surlignages et annotations manuscrites peuvent gêner la lecture. <i>🗑 Effacer</i> vide la case.</li>
 <li><b>Format reconnu</b> : <code>NOM. Texte</code>, <code>NOM : Texte</code>, ou le nom en majuscules seul sur une ligne avant sa réplique, ou le nom en majuscules suivi directement du texte (<code>LE MAIRE Non !</code>). Les didascalies entre parenthèses sont ignorées, ainsi que les titres « ACTE » et « SCÈNE ».</li>
 <li><b>Analyser le texte</b> : l’appli détecte les personnages. Si aucune réplique n’est trouvée, vérifiez le format ci-dessus.</li>
-<li><b>Choisir les voix des autres</b> : pour chaque personnage, réglez le registre (auto, grave, aiguë) et la voix, puis touchez 🔊 pour l’écouter.</li>
+<li><b>Choisir les voix des autres</b> : pour chaque personnage, réglez le registre (auto, très grave, grave, aiguë, très aiguë) et la voix, puis touchez 🔊 pour l’écouter.</li>
 <li><b>Choisir votre rôle</b> : touchez le nom de votre personnage. La répétition s’ouvre.</li>
 <li><b>Lancer</b> avec ▶. Les autres personnages parlent. Quand c’est à vous, votre réplique est masquée : touchez <i>💡 Indice</i> (premiers mots) ou <i>👁 Voir</i> (texte entier).</li>
 <li><b>Passer à la suite</b> : par défaut, l’appli vous écoute et continue quand vous avez dit votre réplique. Si vous préférez, choisissez <i>Je touche l’écran</i> pour avancer avec le bouton <i>Suivant ▶</i>. L’appli continue quand les mots de votre réplique ont été reconnus (selon la <i>Précision</i> : 100, 95 ou 85 %), après 1,2 seconde de silence. Si le micro ne répond pas, ou après 12 secondes sans que vous ayez terminé, le bouton <i>Suivant ▶</i> apparaît.</li>
@@ -222,7 +222,7 @@ function roleScreen(){
   const cnt={};S.reps.forEach(r=>cnt[r.who]=(cnt[r.who]||0)+1);
   const names=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
   loadVoices();const vopts=voices.map((v,i)=>`<option value="${i}">${esc(v.name)}</option>`).join("");
-  $("#roles").innerHTML=names.map(n=>`<div class="role" style="flex-wrap:wrap"><button class="pick" style="flex:1 1 100%" data-me="${esc(n)}">${esc(n)}<small>${cnt[n]} répliques</small></button><select data-v="${esc(n)}"><option value="">Voix auto</option><option value="0.75">Grave</option><option value="1.3">Aiguë</option></select><select data-vo="${esc(n)}" style="flex:1;min-width:0"><option value="">Voix : auto</option>${vopts}</select><button data-pv="${esc(n)}">🔊</button></div>`).join("");
+  $("#roles").innerHTML=names.map(n=>`<div class="role" style="flex-wrap:wrap"><button class="pick" style="flex:1 1 100%" data-me="${esc(n)}">${esc(n)}<small>${cnt[n]} répliques</small></button><select data-v="${esc(n)}"><option value="">Voix auto</option><option value="0.5">Très grave</option><option value="0.75">Grave</option><option value="1.3">Aiguë</option><option value="1.7">Très aiguë</option></select><select data-vo="${esc(n)}" style="flex:1;min-width:0"><option value="">Voix : auto</option>${vopts}</select><button data-pv="${esc(n)}">🔊</button></div>`).join("");
   show("s2");
 }
 $("#roles").onclick=e=>{
@@ -235,8 +235,8 @@ $("#roles").onclick=e=>{
   document.querySelectorAll("[data-vo]").forEach(s=>{if(s.value!=="")S.vsel[s.dataset.vo]=+s.value});
   document.querySelectorAll("[data-v]").forEach(s=>{if(s.value)S.pitch[s.dataset.v]=parseFloat(s.value)});
   const others=[...new Set(S.reps.map(r=>r.who))].filter(n=>n!==S.me);
-  const P=[1,.85,1.15,.95,1.05];S.vm={};
-  others.forEach((n,i)=>S.vm[n]={voice:S.vsel[n]!==undefined?voices[S.vsel[n]]:(voices.length?voices[i%voices.length]:null),pitch:S.pitch[n]||P[i%5]});
+  const P=[0.7,1.5,0.5,1.3,0.85,1.7];S.vm={};
+  others.forEach((n,i)=>S.vm[n]={voice:S.vsel[n]!==undefined?voices[S.vsel[n]]:(voices.length?voices[i%voices.length]:null),pitch:S.pitch[n]||P[i%P.length]});
   S.vm[S.me]={voice:S.vsel[S.me]!==undefined?voices[S.vsel[S.me]]:(voices.length?voices[others.length%voices.length]:null),pitch:S.pitch[S.me]||1};
   S.idx=0;$("#role").textContent="🎭 Vous jouez : "+S.me;
   $("#pos").max=S.reps.length-1;show("s3");render();
