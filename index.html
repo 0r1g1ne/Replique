@@ -64,7 +64,7 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <div id="fb"></div>
 <div class="row" id="me" hidden><button id="hint">💡 Indice</button><button id="see">👁 Voir</button><button class="p" id="next">Suivant ▶</button></div>
 <div class="opt">
-<label>Fin de ma réplique : <select id="mode"><option value="touch">Je touche l’écran</option><option value="voice">Elle m’écoute</option></select></label>
+<label>Fin de ma réplique : <select id="mode"><option value="voice" selected>Elle m’écoute</option><option value="touch">Je touche l’écran</option></select></label>
 <label><input type="checkbox" id="hide" checked> Masquer mon texte</label>
 <label><input type="checkbox" id="ear"> 🎧 Mode écoute (toute la pièce)</label>
 <button id="tv" type="button">🔊 Tester la voix</button>
@@ -108,7 +108,7 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <li><b>Choisir les voix des autres</b> : pour chaque personnage, réglez le registre (auto, grave, aiguë) et la voix, puis touchez 🔊 pour l’écouter.</li>
 <li><b>Choisir votre rôle</b> : touchez le nom de votre personnage. La répétition s’ouvre.</li>
 <li><b>Lancer</b> avec ▶. Les autres personnages parlent. Quand c’est à vous, votre réplique est masquée : touchez <i>💡 Indice</i> (premiers mots) ou <i>👁 Voir</i> (texte entier).</li>
-<li><b>Passer à la suite</b> : soit vous touchez <i>Suivant ▶</i>, soit vous choisissez <i>Elle m’écoute</i> et vous dites votre texte. L’appli continue quand les mots de votre réplique ont été reconnus (selon la <i>Précision</i> : 100, 95 ou 85 %), après 1,2 seconde de silence. Le bouton <i>Suivant</i> reste toujours disponible.</li>
+<li><b>Passer à la suite</b> : par défaut, l’appli vous écoute et continue quand vous avez dit votre réplique. Si vous préférez, choisissez <i>Je touche l’écran</i> pour avancer avec le bouton <i>Suivant ▶</i>. L’appli continue quand les mots de votre réplique ont été reconnus (selon la <i>Précision</i> : 100, 95 ou 85 %), après 1,2 seconde de silence. Si le micro ne répond pas, ou après 12 secondes sans que vous ayez terminé, le bouton <i>Suivant ▶</i> apparaît.</li>
 <li><b>Options</b> : masquer ou afficher votre texte, débit (lent, normal, rapide), précision de l’écoute.</li>
 <li><b>Mode écoute</b> : cochez <i>🎧 Mode écoute</i> pour entendre toute la pièce d’un trait, votre rôle compris.</li>
 <li><b>Naviguer</b> : ⏮ et ⏭ changent de réplique, le curseur permet de reprendre n’importe où, ⏸ met en pause.</li>
@@ -248,7 +248,7 @@ function render(){
   $("#who").textContent=mine?"À VOUS · "+r.who:r.who;
   $("#cur").className=mine?"me":"";
   S.rev=mine&&$("#hide").checked?0:2;paint();
-  $("#me").hidden=!mine;$("#fb").textContent="";$("#pos").value=i;
+  $("#me").hidden=!mine;$("#next").hidden=$("#mode").value==="voice"&&!S.micFail;$("#fb").textContent="";$("#pos").value=i;
 }
 function reveal(good){S.rev=2;paint();if(good)$("#cur").className="me ok"}
 function speak(r,t){
@@ -284,10 +284,10 @@ function listen(exp,ok){
     r.onerror=ev=>{
       if(ev.error==="no-speech"||ev.error==="aborted")return;
       listening=false;
-      $("#fb").textContent="Micro bloqué ("+ev.error+") : touchez Suivant, ou utilisez « Tester le micro ».";
+      S.micFail=true;$("#next").hidden=false;$("#fb").textContent="Micro bloqué ("+ev.error+") : touchez Suivant, ou utilisez « Tester le micro ».";
     };
     r.onend=()=>{acc+=" "+sess;sess="";if(listening&&!fired)setTimeout(start,150)};
-    try{r.start();if(!/%/.test($("#fb").textContent))$("#fb").textContent="🎤 Je vous écoute…"}catch(x){$("#fb").textContent="Micro : "+x.message}
+    try{r.start();if(!/%/.test($("#fb").textContent))$("#fb").textContent="🎤 Je vous écoute…"}catch(x){S.micFail=true;$("#next").hidden=false;$("#fb").textContent="Micro : "+x.message}
   };
   setTimeout(start,400);
 }
@@ -308,7 +308,11 @@ function listenOld(exp,ok){
 }
 async function myTurn(t){
   const p=new Promise(res=>{nextRes=()=>{nextRes=null;res()}});
-  if($("#mode").value==="voice")listen(S.reps[S.idx].txt,()=>nextRes&&nextRes());
+  if($("#mode").value==="voice"){
+    if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){S.micFail=true;$("#next").hidden=false}
+    setTimeout(()=>{if(nextRes)$("#next").hidden=false},12000);
+    listen(S.reps[S.idx].txt,()=>nextRes&&nextRes());
+  }
   await p;stopRec();
 }
 function setPlay(){$("#bpl").textContent=S.playing?"⏸":"▶"}
@@ -412,5 +416,7 @@ $("#img").onchange=async e=>{
   finally{if(w)try{await w.terminate()}catch(x){}}
 };
 $("#clr").onclick=()=>{$("#ta").value="";store.set("rep_text","");$("#st").textContent=""};
+$("#mode").value=store.get("rep_mode")||"voice";
+$("#mode").onchange=()=>{store.set("rep_mode",$("#mode").value);if(S.reps.length)jump(S.idx)};
 const saved=store.get("rep_text");if(saved)$("#ta").value=saved;
 </script></body></html>
