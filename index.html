@@ -44,6 +44,7 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <p class="s">Importez votre pièce, choisissez votre rôle : l’appli donne la réplique aux autres personnages.</p>
 <label class="file" style="position:relative">📄 Choisir un fichier Word, PDF ou texte<input id="f" type="file" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,text/plain,.txt" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
 <label class="file" style="position:relative;margin-top:8px">📷 Photographier ou importer une photo de texte<input id="img" type="file" accept="image/*" multiple style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
+<p class="s" style="margin:6px 0 0">Photo : <select id="cols"><option value="auto">détection auto des colonnes</option><option value="1">1 colonne</option><option value="2">2 colonnes</option></select></p>
 <textarea id="ta" placeholder="…ou collez le texte ici.&#10;Format reconnu : « NOM. Texte » ou « NOM : Texte » ou le nom seul sur une ligne."></textarea>
 <div class="row" style="margin:0"><button class="p" id="go" style="flex:3">Analyser le texte</button><button id="clr" style="flex:1">🗑 Effacer</button></div>
 <p class="s" id="st" style="margin-top:12px"></p>
@@ -102,8 +103,8 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <h2>3. Utiliser l’application, de A à Z</h2>
 <ol>
 <li><b>Ouvrir</b> l’application et saisir le code d’accès (mémorisé ensuite).</li>
-<li><b>Importer la pièce</b> : touchez la zone de fichier (Word, PDF, texte) ou collez le texte dans la case. Vous pouvez aussi toucher <b>📷 Photo</b> pour lire une page imprimée : cadrez bien droit, avec une lumière uniforme et sans reflet. Plusieurs photos s’ajoutent les unes à la suite des autres. Le texte lu apparaît dans la case : <b>relisez-le et corrigez-le</b> avant de toucher « Analyser ». Les surlignages et annotations manuscrites peuvent gêner la lecture. <i>🗑 Effacer</i> vide la case.</li>
-<li><b>Format reconnu</b> : <code>NOM. Texte</code>, <code>NOM : Texte</code>, ou le nom en majuscules seul sur une ligne avant sa réplique. Les didascalies entre parenthèses sont ignorées, ainsi que les titres « ACTE » et « SCÈNE ».</li>
+<li><b>Importer la pièce</b> : touchez la zone de fichier (Word, PDF, texte) ou collez le texte dans la case. Vous pouvez aussi toucher <b>📷 Photo</b> pour lire une page imprimée : cadrez bien droit, avec une lumière uniforme et sans reflet. Plusieurs photos s’ajoutent les unes à la suite des autres. Pour une page en deux colonnes, laissez la détection automatique ou choisissez « 2 colonnes ». Le texte lu apparaît dans la case : <b>relisez-le et corrigez-le</b> avant de toucher « Analyser ». Les surlignages et annotations manuscrites peuvent gêner la lecture. <i>🗑 Effacer</i> vide la case.</li>
+<li><b>Format reconnu</b> : <code>NOM. Texte</code>, <code>NOM : Texte</code>, ou le nom en majuscules seul sur une ligne avant sa réplique, ou le nom en majuscules suivi directement du texte (<code>LE MAIRE Non !</code>). Les didascalies entre parenthèses sont ignorées, ainsi que les titres « ACTE » et « SCÈNE ».</li>
 <li><b>Analyser le texte</b> : l’appli détecte les personnages. Si aucune réplique n’est trouvée, vérifiez le format ci-dessus.</li>
 <li><b>Choisir les voix des autres</b> : pour chaque personnage, réglez le registre (auto, grave, aiguë) et la voix, puis touchez 🔊 pour l’écouter.</li>
 <li><b>Choisir votre rôle</b> : touchez le nom de votre personnage. La répétition s’ouvre.</li>
@@ -172,17 +173,26 @@ const R1=new RegExp("^("+NAME+")\\s*(?:\\([^)]*\\))?\\s*[.:]\\s*(.*)$");
 const R2=/^([A-ZÀ-ÖØ-Ý][\p{L}’'\-]+(?: [\p{L}’'\-]+){0,2})\s*(?:\([^)]*\))?\s*:\s*(.+)$/u;
 const R3=new RegExp("^("+NAME+")\\s*(?:\\([^)]*\\))?\\s*$");
 const R2b=/^([A-ZÀ-ÖØ-Ý][\p{L}’'\-]+(?: [\p{L}’'\-]+){0,2})\s*\.\s*[–—-]\s*(.+)$/u;
+const R4=/^((?:[A-ZÀ-ÖØ-Ý][A-ZÀ-ÖØ-Ý’'\-]+)(?: [A-ZÀ-ÖØ-Ý][A-ZÀ-ÖØ-Ý’'\-]+){0,2})\s+(\S.*)$/;
 const HEAD=/^(ACTE|SC[ÈE]NE|TABLEAU|PROLOGUE|[ÉE]PILOGUE|FIN|PERSONNAGES|DISTRIBUTION)\b/i;
 const clean=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,"").replace(/^[\s—–\-]+/,"").trim();
 function add(c,t){t=clean(t);if(t){c.txt+=(c.txt?" ":"")+t;(c.ls=c.ls||[]).push(t)}}
 function parse(text){
+  text=text.replace(/\([^()]{0,250}\)/g," ");
+  const r=parse1(text,[]);
+  if(r.ok&&r.ok.length){const r2=parse1(text,r.ok);if(r2.length>=r.length)return r2}
+  return r;
+}
+function parse1(text,cast){
+  cast=[...cast].sort((a,b)=>b.length-a.length);
   const reps=[];let cur=null;
   for(const raw of text.replace(/\r/g,"").split("\n")){
-    const l=raw.trim();if(!l)continue;
+    const l=raw.trim();if(!l||/^\d{1,3}$/.test(l))continue;
     if(HEAD.test(l)){cur=null;continue}
-    let m=l.match(R1)||l.match(R2)||l.match(R2b),who=null,rest="";
+    let m=l.match(R1)||l.match(R2)||l.match(R2b)||l.match(R4),who=null,rest="";
     if(m){who=m[1];rest=m[2]}
     else if(l.length<32&&(m=l.match(R3)))who=m[1];
+    else{const u=l.toUpperCase();for(const n of cast){if(u.startsWith(n)&&/\s/.test(l[n.length]||"")&&!/^[a-zà-ÿ]/.test(l.slice(n.length).trim())){who=n;rest=l.slice(n.length);break}}}
     if(who){who=who.trim().toUpperCase().replace(/\s+/g," ");cur={who,txt:""};reps.push(cur);add(cur,rest)}
     else if(cur)add(cur,l);
   }
@@ -196,7 +206,7 @@ function parse(text){
     if(ok.includes(r.who)){if(r.txt)out.push(r)}
     else if(out.length&&r.txt)out[out.length-1].txt+=" "+r.txt;
   }
-  return out;
+  out.ok=ok;return out;
 }
 $("#go").onclick=()=>{
   const t=$("#ta").value.trim();
@@ -383,6 +393,23 @@ $("#help").onclick=openHelp;$("#help2").onclick=openHelp;
 document.querySelectorAll(".hb").forEach(b=>b.onclick=()=>{show(hfrom);scrollTo(0,0)});
 let tessP=null;
 function loadTess(){return tessP||(tessP=new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=res;s.onerror=()=>{tessP=null;rej(new Error("module de lecture indisponible (connexion ?)"))};document.head.appendChild(s)}))}
+function cols(c,mode){
+  if(mode==="1")return [c];
+  const w=c.width,h=c.height,d=c.getContext("2d").getImageData(0,0,w,h).data;
+  const ink=new Float32Array(w);
+  for(let j=0;j<h;j+=3){const o=j*w*4;for(let i=0;i<w;i++)if(d[o+i*4]<100)ink[i]++}
+  let tot=0;for(let i=0;i<w;i++)tot+=ink[i];const mean=tot/w;
+  const k=Math.max(4,Math.round(w/200));let best=-1,bv=1e9;
+  for(let i=Math.round(w*.35);i<Math.round(w*.65);i++){let s=0;for(let t=-k;t<=k;t++)s+=ink[i+t];s/=2*k+1;if(s<bv){bv=s;best=i}}
+  if(mode==="2"||bv<mean*.12){
+    const a=document.createElement("canvas"),b=document.createElement("canvas");
+    a.width=best;a.height=h;b.width=w-best;b.height=h;
+    a.getContext("2d").drawImage(c,0,0,best,h,0,0,best,h);
+    b.getContext("2d").drawImage(c,best,0,w-best,h,0,0,w-best,h);
+    return [a,b];
+  }
+  return [c];
+}
 async function prep(f){
   let src,w,h,close=()=>{};
   try{const bm=await createImageBitmap(f);src=bm;w=bm.width;h=bm.height;close=()=>bm.close()}
@@ -408,7 +435,7 @@ $("#img").onchange=async e=>{
     w=await Tesseract.createWorker("fra",1,{logger:m=>{if(m.status==="recognizing text")st.textContent="Lecture de la photo "+(cur+1)+"/"+fs.length+" : "+Math.round(m.progress*100)+" %"}});
     for(cur=0;cur<fs.length;cur++){
       st.textContent="Lecture de la photo "+(cur+1)+"/"+fs.length+"…";
-      const cv=await prep(fs[cur]);const r=await w.recognize(cv);cv.width=cv.height=0;out+=r.data.text+"\n";
+      const cv=await prep(fs[cur]);for(const p of cols(cv,$("#cols").value)){const r=await w.recognize(p);out+=r.data.text+"\n"}cv.width=cv.height=0;
     }
     const ta=$("#ta");ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+out.trim();
     st.textContent="Texte lu. Relisez et corrigez-le dans la case, puis touchez « Analyser ».";
