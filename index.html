@@ -48,8 +48,9 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <textarea id="ta" placeholder="…ou collez le texte ici.&#10;Format reconnu : « NOM. Texte » ou « NOM : Texte » ou le nom seul sur une ligne."></textarea>
 <div class="row" style="margin:0"><button class="p" id="go" style="flex:3">Analyser le texte</button><button id="clr" style="flex:1">🗑 Effacer</button></div>
 <p class="s" id="st" style="margin-top:12px"></p>
-<button id="help" style="width:100%;margin-top:6px">📖 Mode d’emploi</button>
-<p class="s" id="ver" style="text-align:center;margin:28px 0 0">Version 1.1</p>
+<div id="hw" hidden><p class="s" style="margin:20px 0 6px"><b>Historique</b> · 10 derniers textes</p><div id="hist"></div><button id="hclr" style="width:100%;margin-top:8px">🗑 Vider l’historique</button></div>
+<button id="help" style="width:100%;margin-top:14px">📖 Mode d’emploi</button>
+<p class="s" id="ver" style="text-align:center;margin:28px 0 0">Version 1.2</p>
 </section>
 
 <section id="s2" hidden>
@@ -107,6 +108,7 @@ select{border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(
 <li><b>Ouvrir</b> l’application et saisir le code d’accès (mémorisé ensuite).</li>
 <li><b>Importer la pièce</b> : touchez la zone de fichier (Word, PDF, texte) ou collez le texte dans la case. Vous pouvez aussi toucher <b>📷 Photo</b> pour lire une page imprimée : cadrez bien droit, avec une lumière uniforme et sans reflet. Plusieurs photos s’ajoutent les unes à la suite des autres. Pour une page en deux colonnes, laissez la détection automatique ou choisissez « 2 colonnes ». Le texte lu apparaît dans la case : <b>relisez-le et corrigez-le</b> avant de toucher « Analyser ». Les surlignages et annotations manuscrites peuvent gêner la lecture. <i>🗑 Effacer</i> vide la case.</li>
 <li><b>Format reconnu</b> : <code>NOM. Texte</code>, <code>NOM : Texte</code>, ou le nom en majuscules seul sur une ligne avant sa réplique, ou le nom en majuscules suivi directement du texte (<code>LE MAIRE Non !</code>). Les didascalies entre parenthèses sont ignorées, ainsi que les titres « ACTE » et « SCÈNE ».</li>
+<li><b>Historique</b> : les 10 derniers textes analysés sont listés sur l’écran d’accueil. Touchez-en un pour le recharger et l’analyser directement, ou « Vider l’historique » (deux touches pour confirmer) pour effacer la liste. L’historique reste sur ce téléphone.</li>
 <li><b>Analyser le texte</b> : l’appli détecte les personnages. Si aucune réplique n’est trouvée, vérifiez le format ci-dessus.</li>
 <li><b>Choisir les voix des autres</b> : pour chaque personnage, réglez le registre (auto, très grave, grave, aiguë, très aiguë) et la voix, puis touchez 🔊 pour l’écouter.</li>
 <li><b>Choisir votre rôle</b> : touchez le nom de votre personnage. La répétition s’ouvre.</li>
@@ -167,7 +169,7 @@ async function readFile(f){
 $("#f").onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   $("#st").textContent="Lecture de "+f.name+"…";
-  try{$("#ta").value=await readFile(f);$("#st").textContent="Fichier chargé. Touchez « Analyser ».";}
+  try{$("#ta").value=await readFile(f);S.srcName=f.name.replace(/\.[^.]+$/,"");$("#st").textContent="Fichier chargé. Touchez « Analyser ».";}
   catch(err){$("#st").textContent="Lecture impossible : "+err.message}
 };
 
@@ -218,6 +220,7 @@ $("#go").onclick=()=>{
   store.set("rep_text",t);
   S.reps=parse(t);
   if(S.reps.length<2){$("#st").textContent="Aucune réplique détectée. Format attendu : « NOM. Texte » ou « NOM : Texte ».";return}
+  histAdd(S.srcName||title(t),t);
   roleScreen();
 };
 $("#back").onclick=()=>show("s1");
@@ -463,12 +466,40 @@ $("#img").onchange=async e=>{
       const cv=await prep(fs[cur]);for(const p of cols(cv,$("#cols").value)){const r=await w.recognize(p);out+=r.data.text+"\n"}cv.width=cv.height=0;
     }
     const ta=$("#ta");ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+out.trim();
+    if(!S.srcName)S.srcName="Photo du "+new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
     st.textContent="Texte lu. Relisez et corrigez-le dans la case, puis touchez « Analyser ».";
   }catch(err){st.textContent="Lecture de la photo impossible : "+(err.message||err)}
   finally{if(w)try{await w.terminate()}catch(x){}}
 };
-$("#clr").onclick=()=>{$("#ta").value="";store.set("rep_text","");$("#st").textContent=""};
+$("#clr").onclick=()=>{$("#ta").value="";S.srcName="";store.set("rep_text","");$("#st").textContent=""};
 $("#mode").value=store.get("rep_mode")||"voice";
 $("#mode").onchange=()=>{store.set("rep_mode",$("#mode").value);if(S.reps.length)jump(S.idx)};
+/* ---------- Historique ---------- */
+const HK="rep_hist";
+function title(t){const l=t.split("\n").map(s=>s.trim()).find(s=>s.length>2);return l?(l.length>40?l.slice(0,40)+"…":l):"Texte collé"}
+function histGet(){try{const a=JSON.parse(store.get(HK)||"[]");return Array.isArray(a)?a:[]}catch(e){return []}}
+function histSave(a){
+  a=a.slice(0,10);
+  while(a.length){try{localStorage.setItem(HK,JSON.stringify(a));return}catch(e){a.pop()}}
+  try{localStorage.removeItem(HK)}catch(e){}
+}
+function histAdd(name,text){
+  const a=histGet().filter(h=>h.text!==text);
+  a.unshift({title:name,text:text,ts:Date.now()});
+  histSave(a);renderHist();
+}
+function renderHist(){
+  const a=histGet();$("#hw").hidden=!a.length;
+  $("#hist").innerHTML=a.map((h,i)=>`<button class="hi" data-i="${i}" style="width:100%;text-align:left;margin:4px 0">${esc(h.title)}<small style="display:block;color:var(--mut);font:13px system-ui,sans-serif">${new Date(h.ts).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></button>`).join("");
+}
+$("#hist").onclick=e=>{const b=e.target.closest(".hi");if(!b)return;const h=histGet()[+b.dataset.i];if(!h)return;S.srcName=h.title;$("#ta").value=h.text;$("#go").click()};
+let hc=0;
+$("#hclr").onclick=()=>{
+  if(!hc){$("#hclr").textContent="Touchez encore pour confirmer";hc=setTimeout(()=>{hc=0;$("#hclr").textContent="🗑 Vider l’historique"},3000);return}
+  clearTimeout(hc);hc=0;$("#hclr").textContent="🗑 Vider l’historique";
+  try{localStorage.removeItem(HK)}catch(e){}renderHist();
+};
+$("#ta").addEventListener("paste",()=>{S.srcName=""});
+renderHist();
 const saved=store.get("rep_text");if(saved)$("#ta").value=saved;
 </script></body></html>
